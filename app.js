@@ -42,12 +42,44 @@
     return /^[A-Za-z0-9_-]{6,}$/.test(v) ? v : '';
   }
   function site(k, d) { return (DATA && DATA.site && DATA.site[k]) || d || ''; }
-  function units() { return (DATA && (DATA.units || DATA.grades)) || []; }
+  function grades() { return (DATA && DATA.grades) || []; }
+  function units() { return (DATA && DATA.units) || []; }
   function lessons() { return (DATA && DATA.lessons) || []; }
+  function gradeById(id) { var g = grades(); for (var i = 0; i < g.length; i++) if (g[i].id === id) return g[i]; return null; }
   function unitById(id) { var g = units(); for (var i = 0; i < g.length; i++) if (g[i].id === id) return g[i]; return null; }
+  function unitsOf(gid) { return units().filter(function (u) { return u.grade === gid; }); }
   function unitIdOf(l) { return (l && (l.unitId || l.grade)) || ''; }
+  function gradeIdOf(l) { var u = unitById(unitIdOf(l)); return u ? (u.grade || '') : ''; }
   function lessonById(id) { var l = lessons(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function lessonsOf(uid) { return lessons().filter(function (l) { return unitIdOf(l) === uid; }); }
+  function lessonsOfGrade(gid) { return lessons().filter(function (l) { return gradeIdOf(l) === gid; }); }
+  function countQ(list) { return list.reduce(function (a, l) { return a + qs(l); }, 0); }
+  function cards(list, hrefBase, soonText) {
+    var h = '';
+    list.forEach(function (x) {
+      var items = lessonsOf(x.id);
+      var inner = '<span class="gnum">' + esc(x.short || '') + '</span>';
+      inner += '<h3>' + esc(x.title) + '</h3>';
+      inner += '<span class="gsub">' + esc(x.sub || '') + '</span>';
+      inner += '<span class="gcount">' + (items.length ? items.length + ' درس · ' + countQ(items) + ' سؤال' : soonText) + '</span>';
+      h += items.length ? '<a class="gcard" href="' + hrefBase + esc(x.id) + '">' + inner + '</a>'
+                        : '<div class="gcard soon">' + inner + '</div>';
+    });
+    return h;
+  }
+  function gradeCards() {
+    var h = '';
+    grades().forEach(function (gr) {
+      var items = lessonsOfGrade(gr.id);
+      var inner = '<span class="gnum">' + esc(gr.short || '') + '</span>';
+      inner += '<h3>' + esc(gr.title) + '</h3>';
+      inner += '<span class="gsub">' + esc(gr.sub || '') + '</span>';
+      inner += '<span class="gcount">' + (items.length ? items.length + ' درس · ' + countQ(items) + ' سؤال' : 'الأسئلة قريب') + '</span>';
+      h += items.length ? '<a class="gcard" href="#/lessons/' + esc(gr.id) + '">' + inner + '</a>'
+                        : '<div class="gcard soon">' + inner + '</div>';
+    });
+    return h;
+  }
   function qs(l) { return (l && l.questions) ? l.questions.length : 0; }
   function waLink() {
     var n = String(site('whatsapp', site('phone', ''))).replace(/[^0-9]/g, '');
@@ -121,7 +153,7 @@
   }
 
   function viewHome() {
-    var g = units(), ls = lessons();
+    var g = grades(), ls = lessons();
     var latest = ls.slice(-3).reverse();
     var totalQ = ls.reduce(function (a, l) { return a + qs(l); }, 0);
     var h = '';
@@ -138,22 +170,13 @@
     h += '<div class="formulas"><span>دورة الماء</span><span>الغلاف الجوي</span><span>النظام البيئي المائي</span><span>التوازن البيئي</span></div>';
     h += '</section>';
 
-    h += '<section class="sec"><div class="sec-head"><h2>اختار الوحدة</h2><span class="muted">' + totalQ + ' سؤال</span></div><div class="grades">';
-    if (!g.length) h += '<div class="empty">الوحدات هتظهر هنا أول ما تتحط في ملف الدروس.</div>';
-    g.forEach(function (gr) {
-      var items = lessonsOf(gr.id);
-      var qn = items.reduce(function (a, l) { return a + qs(l); }, 0);
-      h += '<a class="gcard" href="#/lessons/' + esc(gr.id) + '">';
-      h += '<span class="gnum">' + esc(gr.short || '') + '</span>';
-      h += '<h3>' + esc(gr.title) + '</h3>';
-      h += '<span class="gsub">' + esc(gr.sub || '') + '</span>';
-      h += '<span class="gcount">' + (items.length ? items.length + ' درس · ' + qn + ' سؤال' : 'الأسئلة قريب') + '</span>';
-      h += '</a>';
-    });
+    h += '<section class="sec"><div class="sec-head"><h2>اختار صفك</h2><span class="muted">' + totalQ + ' سؤال</span></div><div class="grades">';
+    if (!g.length) h += '<div class="empty">الصفوف هتظهر هنا أول ما تتحط في ملف الدروس.</div>';
+    h += gradeCards();
     h += '</div></section>';
 
     h += '<section class="sec"><div class="sec-head"><h2>إزاي بيشتغل؟</h2></div><div class="how">';
-    h += '<div class="howcard"><b>١</b><span>اختار الوحدة والدرس.</span></div>';
+    h += '<div class="howcard"><b>١</b><span>اختار صفك، وبعدين الوحدة والدرس.</span></div>';
     h += '<div class="howcard"><b>٢</b><span>جاوب سؤال ورا سؤال، وتعرف صح ولا غلط على طول.</span></div>';
     h += '<div class="howcard"><b>٣</b><span>شوف نتيجتك ونجومك، وأعد اللي غلطت فيه بس.</span></div>';
     h += '</div></section>';
@@ -172,7 +195,6 @@
   function lessonRow(l) {
     var meta = [];
     if (l.unit) meta.push(l.unit);
-    if (l.pages) meta.push('ص ' + l.pages);
     var b = bestOf(l.id);
     var n = qs(l);
     var h = '<a class="lrow" href="#/lesson/' + esc(l.id) + '">';
@@ -184,16 +206,36 @@
     return h;
   }
 
-  function viewLessons(gid) {
-    var g = units();
-    var list = gid ? lessonsOf(gid) : lessons();
-    var gr = gid ? unitById(gid) : null;
-    var title = gr ? gr.title : 'كل الدروس';
+  function viewLessons(gid, uid) {
     var h = '<div class="wrap">';
-    h += '<div class="sec-head"><h2>' + esc(gr && gr.sub ? gr.sub : title) + '</h2><span class="muted">' + (gr ? esc(gr.title) + ' · ' : '') + list.length + ' درس</span></div>';
-    h += '<div class="filters"><button type="button" class="' + (!gid ? 'on' : '') + '" data-g="">الكل</button>';
-    g.forEach(function (x) {
-      h += '<button type="button" class="' + (gid === x.id ? 'on' : '') + '" data-g="' + esc(x.id) + '">' + esc(x.title) + '</button>';
+
+    if (!gid) {
+      h += '<div class="sec-head"><h2>الدروس</h2><span class="muted">' + lessons().length + ' درس</span></div>';
+      h += '<div class="grades">' + gradeCards() + '</div>';
+      h += '</div>';
+      return h;
+    }
+
+    var gr = gradeById(gid);
+    if (!gr) return viewNotFound();
+
+    if (!uid) {
+      var us = unitsOf(gid);
+      h += '<a class="backlink" href="#/lessons">→ رجوع للصفوف</a>';
+      h += '<div class="sec-head"><h2>' + esc(gr.title) + '</h2><span class="muted">' + esc(gr.sub || '') + '</span></div>';
+      h += '<div class="grades">';
+      h += us.length ? cards(us, '#/lessons/' + esc(gid) + '/', 'الأسئلة قريب') : '<div class="empty">الوحدات هتظهر هنا أول ما تتحط في ملف الدروس.</div>';
+      h += '</div></div>';
+      return h;
+    }
+
+    var u = unitById(uid);
+    var list = lessonsOf(uid);
+    h += '<a class="backlink" href="#/lessons/' + esc(gid) + '">→ رجوع للوحدات</a>';
+    h += '<div class="sec-head"><h2>' + esc(u ? u.sub : 'الدروس') + '</h2><span class="muted">' + esc(u ? u.title + ' · ' : '') + list.length + ' درس</span></div>';
+    h += '<div class="filters">';
+    unitsOf(gid).forEach(function (x) {
+      h += '<button type="button" class="' + (uid === x.id ? 'on' : '') + '" data-g="' + esc(x.id) + '">' + esc(x.title) + '</button>';
     });
     h += '</div>';
     h += '<div class="searchbox"><input id="q" type="search" placeholder="دوّر على درس…" aria-label="بحث في الدروس"></div>';
@@ -204,8 +246,7 @@
 
     setTimeout(function () {
       var q = document.getElementById('q');
-      if (!q) return;
-      q.addEventListener('input', function () {
+      if (q) q.addEventListener('input', function () {
         var v = q.value.trim();
         var shown = 0;
         Array.prototype.forEach.call(document.querySelectorAll('#list .lrow'), function (el) {
@@ -220,7 +261,7 @@
         else if (e) e.remove();
       });
       Array.prototype.forEach.call(document.querySelectorAll('.filters button'), function (b) {
-        b.addEventListener('click', function () { location.hash = b.getAttribute('data-g') ? '#/lessons/' + b.getAttribute('data-g') : '#/lessons'; });
+        b.addEventListener('click', function () { location.hash = '#/lessons/' + gid + '/' + b.getAttribute('data-g'); });
       });
     }, 0);
     return h;
@@ -232,10 +273,9 @@
     var gr = unitById(unitIdOf(l));
     var b = bestOf(l.id);
     var h = '<div class="wrap">';
-    h += '<a class="backlink" href="#/lessons' + (unitIdOf(l) ? '/' + esc(unitIdOf(l)) : '') + '">→ رجوع للدروس</a>';
+    h += '<a class="backlink" href="#/lessons' + (gradeIdOf(l) ? '/' + esc(gradeIdOf(l)) + '/' + esc(unitIdOf(l)) : '') + '">→ رجوع للدروس</a>';
     h += '<div class="lesson-head"><h1>' + esc(l.title) + '</h1><div class="lmeta">';
     if (gr) h += '<span class="chip">' + esc(gr.title + ': ' + gr.sub) + '</span>';
-    if (l.pages) h += '<span class="chip">صفحات ' + esc(l.pages) + '</span>';
     if (qs(l)) h += '<span class="chip">' + qs(l) + ' سؤال</span>';
     if (b) h += '<span class="chip ok">أفضل نتيجة: ' + b.correct + ' من ' + b.total + '</span>';
     h += '</div>';
@@ -471,7 +511,7 @@
     h += '<div class="rbtns">';
     if (wrongIdx.length) h += '<button type="button" class="btn gold" id="againWrong">أعيد اللي غلطت فيه بس (' + wrongIdx.length + ')</button>';
     h += '<button type="button" class="btn ghost" id="againAll">أعيد الاختبار كله</button>';
-    h += '<a class="btn ghost" href="#/lessons' + (unitIdOf(Q.lesson) ? '/' + esc(unitIdOf(Q.lesson)) : '') + '">رجوع للدروس</a>';
+    h += '<a class="btn ghost" href="#/lessons' + (gradeIdOf(Q.lesson) ? '/' + esc(gradeIdOf(Q.lesson)) + '/' + esc(unitIdOf(Q.lesson)) : '') + '">رجوع للدروس</a>';
     h += '</div></div>';
 
     if (wrongIdx.length) {
@@ -501,7 +541,7 @@
     var html, nav = page;
     Q = null;
     if (page === 'home') { html = viewHome(); nav = 'home'; }
-    else if (page === 'lessons') { html = viewLessons(parts[1] || ''); nav = 'lessons'; }
+    else if (page === 'lessons') { html = viewLessons(parts[1] || '', parts[2] || ''); nav = 'lessons'; }
     else if (page === 'lesson') { html = viewLesson(parts[1] || ''); nav = 'lessons'; }
     else if (page === 'about') { html = viewAbout(); }
     else if (page === 'contact') { html = viewContact(); }
