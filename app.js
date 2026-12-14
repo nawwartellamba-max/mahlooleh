@@ -152,6 +152,25 @@
     }
   }
 
+  function socialRow() {
+    var items = [
+      { k: 'youtube', label: 'يوتيوب', cls: 'yt',
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8C22 15.2 22 12 22 12s0-3.2-.4-4.8zM10 15.2V8.8L15.5 12 10 15.2z"/></svg>' },
+      { k: 'facebook', label: 'فيسبوك', cls: 'fb',
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1V7.9c0-.9.3-1.5 1.6-1.5h1.6V3.6c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.2v2.2H7.6V13h2.7v8h3.2z"/></svg>' },
+      { k: 'tiktok', label: 'تيك توك', cls: 'tt',
+        svg: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.5 3c.4 2.2 1.8 3.6 4 3.9v2.9c-1.5.1-2.9-.4-4-1.2v5.9c0 3.4-2.6 5.9-5.9 5.9A5.6 5.6 0 0 1 5 14.8c0-3.2 2.6-5.7 5.9-5.5v3a2.6 2.6 0 0 0-2.8 2.5 2.7 2.7 0 0 0 5.4.2V3h3z"/></svg>' }
+    ];
+    var h = '';
+    items.forEach(function (it) {
+      var url = site(it.k, '');
+      if (!url) return;
+      h += '<a class="' + it.cls + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + it.svg + '<span>' + esc(it.label) + '</span></a>';
+    });
+    var box = document.getElementById('ftrSocial');
+    if (box) { box.innerHTML = h; box.hidden = !h; }
+  }
+
   function viewHome() {
     var g = grades(), ls = lessons();
     var latest = ls.slice(-3).reverse();
@@ -317,6 +336,7 @@
     if (site('youtube', '')) h += '<a class="contact-row" href="' + esc(site('youtube')) + '" target="_blank" rel="noopener"><span class="ci">▶</span><span><b>يوتيوب</b><span>قناة الأستاذ</span></span></a>';
     if (site('facebook', '')) h += '<a class="contact-row" href="' + esc(site('facebook')) + '" target="_blank" rel="noopener"><span class="ci">f</span><span><b>فيسبوك</b><span>صفحة الأستاذ</span></span></a>';
     if (site('telegram', '')) h += '<a class="contact-row" href="' + esc(site('telegram')) + '" target="_blank" rel="noopener"><span class="ci">✈</span><span><b>تليجرام</b><span>قناة التليجرام</span></span></a>';
+    if (site('tiktok', '')) h += '<a class="contact-row" href="' + esc(site('tiktok')) + '" target="_blank" rel="noopener"><span class="ci">♪</span><span><b>تيك توك</b><span>حساب الأستاذ</span></span></a>';
     h += '</div></div></div>';
     return h;
   }
@@ -658,7 +678,7 @@
 
   /* ---------- بدء ---------- */
   window.addEventListener('hashchange', route);
-  loadData().then(function () { applySite(); route(); initStats(); });
+  loadData().then(function () { applySite(); socialRow(); route(); initStats(); });
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () {
