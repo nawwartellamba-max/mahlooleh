@@ -152,6 +152,49 @@
     }
   }
 
+  var SOCIAL_DEFAULT = {
+    youtube: 'https://youtube.com/@mrmahfouz1108',
+    facebook: 'https://www.facebook.com/share/18bwfdu9Ra/',
+    tiktok: 'https://www.tiktok.com/@mr.mahfouz_'
+  };
+
+  function shareSite() {
+    var url = location.origin + location.pathname;
+    var title = site('name', 'محلولة') + ' — ' + site('teacher', 'أستاذ مصطفى محفوظ');
+    if (navigator.share) {
+      navigator.share({ title: title, text: 'أسئلة على كل درس — محلولة', url: url }).catch(function () {});
+      return;
+    }
+    function copied() { shareToast('اتنسخ اللينك ✓'); }
+    function fallback() {
+      try {
+        var t = document.createElement('textarea');
+        t.value = url; t.setAttribute('readonly', '');
+        t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select();
+        document.execCommand('copy'); t.remove(); copied();
+      } catch (e) {}
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(copied, fallback);
+    else fallback();
+  }
+
+  function shareToast(msg) {
+    var t = document.getElementById('shareToast');
+    if (!t) { t = document.createElement('div'); t.id = 'shareToast'; t.className = 'share-toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(shareToast._t);
+    shareToast._t = setTimeout(function () { t.classList.remove('on'); }, 2200);
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-share]') : null;
+    if (!b) return;
+    e.preventDefault();
+    shareSite();
+  });
+
   function socialRow() {
     var items = [
       { k: 'youtube', label: 'يوتيوب', cls: 'yt',
@@ -163,12 +206,17 @@
     ];
     var h = '';
     items.forEach(function (it) {
-      var url = site(it.k, '');
+      var url = site(it.k, '') || SOCIAL_DEFAULT[it.k] || '';
       if (!url) return;
       h += '<a class="' + it.cls + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + it.svg + '<span>' + esc(it.label) + '</span></a>';
     });
     var box = document.getElementById('ftrSocial');
-    if (box) { box.innerHTML = h; box.hidden = !h; }
+    if (box) {
+      box.innerHTML = '<button class="share" type="button" data-share>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.8 15.6 6.4M8.4 13.2l7.2 4.4"/></svg>' +
+        '<span>شارك الموقع</span></button>' + h;
+      box.hidden = false;
+    }
   }
 
   function viewHome() {
@@ -185,6 +233,7 @@
     h += '<a class="btn gold" href="#/lessons">ابدأ الأسئلة</a>';
     h += '<a class="btn wa" href="' + waLink() + '" target="_blank" rel="noopener">كلّمنا على واتساب</a>';
     h += '<button class="btn ghost" id="installBtn" type="button" hidden>ثبّت التطبيق</button>';
+    h += '<button class="btn ghost" type="button" data-share>شارك الموقع</button>';
     h += '</div>';
     h += '<div class="formulas"><span>دورة الماء</span><span>الغلاف الجوي</span><span>النظام البيئي المائي</span><span>التوازن البيئي</span></div>';
     h += '</section>';
