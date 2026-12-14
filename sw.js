@@ -1,5 +1,5 @@
 /* محلولة — خدمة العمل من غير نت */
-var V = 'mah-v3';
+var V = 'mah-v4';
 var SHELL = ['./', 'index.html', 'style.css', 'app.js', 'lessons.json', 'manifest.webmanifest', 'logo.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
