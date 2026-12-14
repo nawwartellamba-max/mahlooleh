@@ -268,3 +268,14 @@ main{flex:1 0 auto;padding:18px 0 28px}
 @media(min-width:720px){#statsBtn{bottom:16px}}
 .btn:disabled{opacity:.45;cursor:default}
 .lesson-head .lmeta{justify-content:flex-start}
+
+/* ===== أزرار السوشيال تحت الفوتر ===== */
+.ftr-social{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 12px}
+.ftr-social a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;
+  background:rgba(255,255,255,.10);border:1px solid rgba(127,224,210,.40);color:#eafffb;text-decoration:none;
+  font-weight:700;font-size:14px;transition:.15s}
+.ftr-social a:hover{background:rgba(255,255,255,.20);border-color:#7fe0d2}
+.ftr-social svg{width:20px;height:20px;flex:none}
+.ftr-social a.yt:hover{background:#c4302b;border-color:#c4302b;color:#fff}
+.ftr-social a.fb:hover{background:#1877f2;border-color:#1877f2;color:#fff}
+.ftr-social a.tt:hover{background:#111;border-color:#111;color:#fff}
