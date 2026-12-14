@@ -592,9 +592,12 @@
   function isOwner() { try { return localStorage.getItem('mah-owner') === '1'; } catch (e) { return false; } }
 
   function initStats() {
+    /* الزيارة بتتعد مرة واحدة في اليوم على كل جهاز — مش مع كل فتحة أو Refresh */
     try {
-      if (!sessionStorage.getItem('mah-session')) {
-        sessionStorage.setItem('mah-session', '1');
+      var d = new Date();
+      var day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      if (localStorage.getItem('mah-vday') !== day) {
+        localStorage.setItem('mah-vday', day);
         statHit('visits').then(function (v) { statStore('visits', v); });
       }
     } catch (e) {}
