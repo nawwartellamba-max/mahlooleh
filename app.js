@@ -284,6 +284,7 @@
     return '<div class="wrap"><div class="sec-head"><h2>سياسة الخصوصية</h2></div><div class="panel prose">' +
       '<h2>إحنا بنجمع إيه؟</h2><p>الموقع مش بيسأل عن أي بيانات شخصية، ومفيش تسجيل دخول ولا حسابات. مش بنجمع اسمك ولا رقمك ولا إيميلك.</p>' +
       '<h2>نتايجك</h2><p>نتيجة كل درس بتتخزن على جهازك انت بس، عشان تعرف أفضل نتيجة ليك. مش بتتبعت لأي حد ولا بتظهر لغيرك.</p>' +
+      '<h2>عداد الزيارات</h2><p>بنستخدم عداد بسيط بيعد عدد زيارات الموقع وعدد الاختبارات اللي بتتخلص، من غير ما يعرف مين انت ولا بيجمع أي بيانات شخصية.</p>' +
       '<h2>حاجات بتتخزن على جهازك</h2><p>الموقع بيحفظ نسخة من صفحاته وملف الأسئلة على جهازك عشان يفتح بسرعة ويشتغل من غير نت.</p>' +
       '<h2>التواصل</h2><p>لو كلّمتنا على واتساب أو بالتليفون، البيانات اللي بتبعتها بتوصل على واتساب أو التليفون مباشرة، ومش بتتخزن على الموقع.</p>' +
       '<h2>تغييرات</h2><p>لو السياسة دي اتغيرت، هنحدّث الصفحة دي.</p>' +
@@ -455,6 +456,8 @@
     var wrongIdx = Q.order.filter(function (qi) { return Q.picks[qi] !== answerIndex(Q.lesson.questions[qi]); });
     Q.lastWrong = wrongIdx;
     saveScore(Q.lesson.id, correct, total);
+    statHit('quizzes').then(function (v) { statStore('quizzes', v); });
+    statHit('q-' + Q.lesson.id).then(function () {});
 
     var h = '<div class="result">';
     h += '<div class="stars" aria-label="' + stars + ' من 3 نجوم">';
@@ -526,9 +529,91 @@
   });
   window.addEventListener('appinstalled', function () { deferred = null; });
 
+  /* ---------- العداد والإحصائيات (نفس فكرة نورّت اللمبة) ---------- */
+  var STATS_NS = 'mahlooleh-nawwartellamba';
+  var STATS_URL = 'https://abacus.jasoncameron.dev';
+
+  function statHit(key) {
+    return fetch(STATS_URL + '/hit/' + STATS_NS + '/' + encodeURIComponent(key), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return typeof d.value === 'number' ? d.value : null; })
+      .catch(function () { return null; });
+  }
+  function statGet(key) {
+    return fetch(STATS_URL + '/get/' + STATS_NS + '/' + encodeURIComponent(key), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return typeof d.value === 'number' ? d.value : null; })
+      .catch(function () { return null; });
+  }
+  function statStore(k, v) { try { if (v != null) localStorage.setItem('mah-' + k, String(v)); } catch (e) {} }
+  function statLocal(k) { try { return +(localStorage.getItem('mah-' + k) || 0); } catch (e) { return 0; } }
+  function isOwner() { try { return localStorage.getItem('mah-owner') === '1'; } catch (e) { return false; } }
+
+  function initStats() {
+    try {
+      if (!sessionStorage.getItem('mah-session')) {
+        sessionStorage.setItem('mah-session', '1');
+        statHit('visits').then(function (v) { statStore('visits', v); });
+      }
+    } catch (e) {}
+    bindTaps();
+    if (isOwner()) addStatsBtn();
+    if (location.hash === '#stats') openStats();
+  }
+
+  function bindTaps() {
+    var el = document.querySelector('.brand-name');
+    if (!el || el.getAttribute('data-taps')) return;
+    el.setAttribute('data-taps', '1');
+    var n = 0, t = null;
+    el.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      n++;
+      clearTimeout(t);
+      t = setTimeout(function () { n = 0; }, 2500);
+      if (n >= 5) {
+        n = 0;
+        try { localStorage.setItem('mah-owner', '1'); } catch (err) {}
+        addStatsBtn();
+        openStats();
+      }
+    });
+  }
+
+  function addStatsBtn() {
+    if (document.getElementById('statsBtn')) return;
+    var b = document.createElement('button');
+    b.id = 'statsBtn'; b.type = 'button'; b.textContent = 'الإحصائيات';
+    b.addEventListener('click', openStats);
+    document.body.appendChild(b);
+  }
+
+  function openStats() {
+    var p = document.getElementById('statsPanel');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'statsPanel';
+      p.className = 'stats-panel';
+      document.body.appendChild(p);
+    }
+    var tq = lessons().reduce(function (a, l) { return a + qs(l); }, 0);
+    p.innerHTML = '<div class="stats-in"><div class="stats-head"><b>الإحصائيات</b>' +
+      '<button type="button" id="statsClose" aria-label="إغلاق">×</button></div>' +
+      '<div class="stats-row"><span>زيارات الموقع</span><b id="stVisits">…</b></div>' +
+      '<div class="stats-row"><span>اختبارات اتخلصت</span><b id="stQuiz">…</b></div>' +
+      '<div class="stats-row"><span>دروس / أسئلة</span><b>' + lessons().length + ' / ' + tq + '</b></div>' +
+      '<p class="stats-note">العداد بيعد الزيارات والاختبارات من غير أي بيانات شخصية.</p></div>';
+    p.hidden = false;
+    document.getElementById('statsClose').addEventListener('click', function () { p.hidden = true; });
+    document.getElementById('stVisits').textContent = statLocal('visits');
+    document.getElementById('stQuiz').textContent = statLocal('quizzes');
+    statGet('visits').then(function (v) { if (v != null) { statStore('visits', v); var e = document.getElementById('stVisits'); if (e) e.textContent = v; } });
+    statGet('quizzes').then(function (v) { if (v != null) { statStore('quizzes', v); var e = document.getElementById('stQuiz'); if (e) e.textContent = v; } });
+  }
+
   /* ---------- بدء ---------- */
   window.addEventListener('hashchange', route);
-  loadData().then(function () { applySite(); route(); });
+  loadData().then(function () { applySite(); route(); initStats(); });
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () {
