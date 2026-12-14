@@ -571,10 +571,11 @@
   window.addEventListener('appinstalled', function () { deferred = null; });
 
   /* ---------- العداد والإحصائيات (نفس فكرة نورّت اللمبة) ---------- */
-  var STATS_NS = 'mahlooleh-nawwartellamba';
+  var STATS_NS = 'mahlooleh-v2';
   var STATS_URL = 'https://abacus.jasoncameron.dev';
 
   function statHit(key) {
+    if (location.search.indexOf('notrack') > -1) return Promise.resolve(null);
     return fetch(STATS_URL + '/hit/' + STATS_NS + '/' + encodeURIComponent(key), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) { return typeof d.value === 'number' ? d.value : null; })
